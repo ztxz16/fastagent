@@ -1,0 +1,16 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Fast Agent 浏览器练习</title>
+<style>body{margin:36px auto;width:650px;font:18px/1.6 sans-serif}button,input{font:inherit}footer{margin-top:850px}</style>
+<h1>浏览器练习</h1><p>在下方输入一个词，点击查询以查看结果。</p>
+<form><label>关键词 <input type="search" placeholder="输入关键词" autocomplete="off"></label>
+<button>查询</button></form>
+<p id="response" role="status">尚未查询</p>
+<p><a href="#files">前往下载区</a></p>
+<footer id="files"><h2>下载区</h2><p>页面末尾标记为 深蓝鲸。</p>
+<a href="/sample.csv" download="sample.csv">下载示例 CSV</a></footer>
+<script>
+document.querySelector('form').onsubmit=e=>{
+ e.preventDefault()
+ const q=document.querySelector('input').value
+ document.getElementById('response').textContent='查询结果「'+q+'」 · 匹配码 F'+(q.length*17+23)
+}
+</script></html>

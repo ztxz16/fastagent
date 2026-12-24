@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Fast Agent</title>
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<div id="layout">
+<div id="shade"></div>
+<aside id="side" aria-label="会话侧栏">
+  <div class="brand"><img src="/mark.svg" width="24" alt="">Fast Agent<button data-act="sidebar" class="icon" data-i="panel" title="收起侧栏"></button></div>
+  <nav>
+    <button data-act="new"><i data-i="compose"></i>新建任务<kbd>Alt N</kbd></button>
+    <button data-act="search"><i data-i="search"></i>搜索会话<kbd>Ctrl K</kbd></button>
+    <button data-act="files"><i data-i="files"></i>项目文件</button>
+    <button data-act="archived"><i data-i="archive"></i>已归档<span id="archiveCount"></span></button>
+  </nav>
+  <div class="group-label">项目<button data-act="project" aria-haspopup="dialog" title="打开已有文件夹或新建项目"><i data-i="folderPlus"></i>添加项目</button></div>
+  <div id="history"></div>
+  <div class="side-footer">
+    <button id="configure" data-act="configure" aria-haspopup="dialog"><i data-i="layers"></i>模型配置<span id="modelShort"></span></button>
+    <button id="settings" data-act="settings" title="设置与连接"><span class="avatar" data-i="terminal"></span><span><b>开发机 1022</b><small><span class="dot"></span><span id="link">正在连接</span></small></span><i data-i="settings"></i></button>
+  </div>
+</aside>
+<div id="body">
+  <header>
+    <button data-act="sidebar" id="openSide" class="icon" data-i="panel" title="显示侧栏"></button>
+    <button data-act="files" class="crumb" id="projectCrumb" title="项目文件"><i data-i="folder"></i><span id="projectName">work</span></button><i data-i="right"></i>
+    <b id="title">新建任务</b>
+    <span class="spacer"></span>
+    <button id="review" data-act="review"><i data-i="diff"></i><span>审阅</span><span id="summary"></span></button>
+    <button data-act="more" class="icon" data-i="more" title="更多选项"></button>
+  </header>
+  <div id="surface">
+    <main class="empty" id="main">
+      <div id="welcome">
+        <img src="/mark.svg" width="50" height="50" alt="">
+        <h1>今天想做点什么？</h1>
+      </div>
+      <div id="scroll" tabindex="0">
+        <div id="log" class="width"></div>
+        <div id="tail" class="width">
+          <div id="live"></div>
+          <div id="running" hidden>
+            <div class="pulse-row" role="status"><span class="pulse"></span><span id="activity"></span><span id="elapsed"></span></div>
+            <details id="draft" open hidden>
+              <summary><i data-i="file" id="draftIcon"></i><span id="draftName"></span><small id="draftSize"></small><i data-i="down"></i></summary>
+              <div class="draft-content"><pre id="draftLines" aria-hidden="true"></pre><pre id="draftText"></pre></div>
+            </details>
+          </div>
+        </div>
+      </div>
+      <div class="compose width">
+        <button class="icon" id="latest" data-i="downArrow" title="回到最新消息" hidden></button>
+        <div id="notice" hidden></div>
+        <div id="pending" hidden></div>
+        <div id="queue" hidden></div>
+        <div id="inputBox">
+          <textarea id="input" autofocus placeholder="描述一个任务，输入 @ 引用文件" aria-label="任务内容" rows="2" spellcheck="false"></textarea>
+          <div class="controls">
+            <button data-act="plus" class="icon" data-i="plus" title="添加上下文或查看操作"></button>
+            <button data-act="web" id="webSearch" aria-label="联网模式 · 自动联网" aria-haspopup="dialog" title="设置联网模式"><i data-i="globe"></i><span id="webLabel">自动联网</span><i data-i="down"></i></button>
+            <button data-act="sandbox" id="sandbox" title="工作区权限" aria-haspopup="dialog"><i data-i="shield"></i><span id="permission">审阅后写入</span><i data-i="down"></i></button>
+            <span class="spacer"></span>
+            <button data-act="model" id="model" title="模型与思考强度"><b id="modelName">模型</b><span id="effort">快速</span><i data-i="down"></i></button>
+            <button id="enqueue" class="icon" data-i="queue" title="排队发送 (Tab)" hidden></button>
+            <button id="stop" class="round" data-i="stop" title="停止 (Esc)" hidden></button>
+            <button id="send" class="round" data-i="arrow" title="发送 (Enter)" disabled></button>
+          </div>
+          <div id="complete" class="popup" hidden></div>
+        </div>
+        <div id="foot" role="group" aria-label="会话状态">
+          <span id="speed" aria-live="off">
+            <span class="rate" id="liveRate"><i data-i="wave"></i>实时<b id="liveValue">—</b><small>tok/s</small></span>
+            <span class="rate" id="decodeRate"><i data-i="gauge"></i>平均<b id="decodeValue">—</b><small>tok/s</small></span>
+            <span class="rate" id="prefillRate"><i data-i="layers"></i>Prefill<b id="prefillValue">—</b><small>tok/s</small></span>
+          </span>
+          <span id="footUsage" hidden>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle id="usageArc" cx="8" cy="8" r="6" pathLength="100"/></svg>
+            <span id="contextSize"></span><span id="contextPct"></span>
+          </span>
+          <span id="hint">Enter 发送 · Shift Enter 换行</span>
+        </div>
+      </div>
+      <div class="width" id="starters">
+        <button><i data-i="box"></i>了解项目</button>
+        <button><i data-i="bug"></i>排查问题</button>
+        <button><i data-i="tests"></i>编写测试</button>
+      </div>
+    </main>
+    <section id="drawer" hidden>
+      <div class="d-head"><strong id="drawerTitle">审阅改动</strong><span class="spacer"></span><button data-act="close" class="icon" data-i="x" title="关闭"></button></div>
+      <div id="drawerBody"></div>
+      <div id="drawerFoot" hidden></div>
+    </section>
+  </div>
+</div>
+</div>
+<div id="menu" class="popup" hidden></div>
+<dialog id="dialog" aria-labelledby="modalTitle">
+  <div class="d-head"><strong id="modalTitle"></strong><span class="spacer"></span><button data-act="close" class="icon" data-i="x" title="关闭"></button></div>
+  <div id="dialogBody"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

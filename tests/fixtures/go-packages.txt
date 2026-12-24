@@ -1,0 +1,17 @@
+go version go1.25.5 linux/amd64
+==mixed==
+?   	example.local/checks/lib	[no test files]
+ok  	example.local/checks/tested	0.005s
+==selected==
+?   	example.local/checks/lib	[no test files]
+ok  	example.local/checks/tested	0.005s [no tests to run]
+==empty==
+?   	example.local/checks/lib	[no test files]
+==failed==
+?   	example.local/checks/lib	[no test files]
+--- FAIL: TestCounters (0.00s)
+    add_test.go:3: incorrect
+FAIL
+FAIL	example.local/checks/tested	0.005s
+FAIL
+==finished==

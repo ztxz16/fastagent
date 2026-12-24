@@ -1,0 +1,39 @@
+#!/bin/bash
+set -eu
+umask 077
+cd -- "$(dirname -- "$(readlink -f -- "$0")")"
+export LANG=C.UTF-8 LC_ALL=C.UTF-8
+if [[ ${1:-} == --web-start ]]; then
+    # Safe to run on every SSH reconnect. The service retains ownership of
+    # its worker while the browser is offline. Never bind a TCP listener.
+    mkdir -p runs
+    exec 8>>runs/web-start.lock
+    flock -w 8 8
+    ready() {
+        curl -fsS --max-time 2 --unix-socket /dev/shm/naiveagent-web-18765/http.sock \
+            http://127.0.0.1:18765/healthz 2>/dev/null | grep -q '^Fast Agent Studio'
+    }
+    if ! ready; then
+        nohup ./bin/studio --web 18765 8>&- </dev/null >>runs/web.log 2>&1 &
+        echo $! >runs/web.pid
+        for _ in {1..40}; do
+            if ready; then break; fi
+            sleep 0.1
+        done
+    fi
+    ready || { echo "WebUI 启动失败，请检查 runs/web.log" >&2; exit 1; }
+    echo 'Fast Agent WebUI ready'
+    exit 0
+fi
+if [[ ${1:-} == --attach ]]; then
+    if [[ -z ${TERM:-} || $TERM == dumb ]]; then export TERM=xterm-256color; fi
+    socket=naiveagent-$(printf '%s' "$PWD" | sha256sum | cut -c1-16)
+    exec tmux -L "$socket" -f /dev/null new-session -A -s studio -c "$PWD" 'exec ./bin/studio' \
+        \; set-option -sg escape-time 20 \; set-option -g status off \; set-option -g default-terminal screen-256color
+fi
+if [[ ${1:-} == --legacy ]]; then
+    [[ -x ./agent-legacy ]] || { echo '此安装未包含旧版启动器，请直接运行 ./fastagent。' >&2; exit 1; }
+    shift
+    exec ./agent-legacy "$@"
+fi
+exec ./bin/studio "$@"

@@ -1,0 +1,18 @@
+# Keep source distributions independent of the internal evaluation archive.
+/benchmarks export-ignore
+/BENCHMARK.md export-ignore
+/PLAN.md export-ignore
+/examples/httpx export-ignore
+/docs/* export-ignore
+/docs/USAGE.md -export-ignore
+*.sh text eol=lf
+studio/agent text eol=lf
+*.rs text eol=lf
+*.toml text eol=lf
+*.lock text eol=lf
+*.mjs text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.zip binary
+*.patch -text
