@@ -185,6 +185,14 @@ fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let flag = args.first().map_or("", String::as_str);
     match flag {
+        "--hub" => {
+            ensure!(
+                std::env::var_os("FASTAGENT_HUB_ENDPOINT").is_some(),
+                "requires FastLLM Hub"
+            );
+            fastagent_studio::model::Model::load()?;
+            return web::serve(0);
+        }
         "--web" => {
             let port = args.get(1).map_or(Ok(18765u16), |s| s.parse())?;
             ensure!(port >= 1024, "请选择非特权端口");

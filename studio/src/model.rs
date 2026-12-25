@@ -54,6 +54,17 @@ impl Model {
             key: String::new(),
             deployment: None,
         };
+        if let Ok(base) = std::env::var("FASTAGENT_HUB_ENDPOINT") {
+            ensure!(
+                base.starts_with("http://127.0.0.1:"),
+                "Hub requires a loopback endpoint"
+            );
+            m.base = base;
+            m.name = std::env::var("FASTAGENT_HUB_MODEL")?;
+            m.revision = std::env::var("FASTAGENT_HUB_INSTANCE")?;
+            m.validate()?;
+            return Ok(m);
+        }
         match fs::read("settings/defaults.json") {
             Ok(bytes) => {
                 let mut d: Deployment = serde_json::from_slice(&bytes)
@@ -99,6 +110,9 @@ impl Model {
             .filter(|d| d.matches(&self.base, &self.name))
     }
     pub fn public(&self) -> Value {
+        if std::env::var_os("FASTAGENT_HUB_ENDPOINT").is_some() {
+            return json!({"managed":true, "name":self.name, "revision":self.revision});
+        }
         let defaults = self.deployment.as_ref();
         json!({"base":self.base,"name":self.name,"has_key":!self.key.is_empty(),
             "revision":self.revision,"default_base":defaults.map(|d| &d.base),
@@ -131,6 +145,10 @@ impl Model {
         Ok(())
     }
     pub fn proposed(&self, p: &Value) -> Result<Self> {
+        ensure!(
+            std::env::var_os("FASTAGENT_HUB_ENDPOINT").is_none(),
+            "请在 FastLLM Hub 中选择模型"
+        );
         ensure!(
             p["revision"] == self.revision,
             "模型配置已变化，请重新打开设置"

@@ -15,6 +15,8 @@ pub fn hash(data: &[u8]) -> String {
     format!("{:x}", Sha256::digest(data))
 }
 fn sync_dir(dir: &Path) -> Result<()> {
+    #[cfg(not(unix))]
+    let _ = dir;
     #[cfg(unix)]
     File::open(dir)?.sync_all()?;
     Ok(())

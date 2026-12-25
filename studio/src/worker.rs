@@ -158,7 +158,13 @@ fn tool(repo: &Path, scratch: &Path, permission: Permission, req: &Value) -> Res
     let mut c = cmd("unshare");
     bind_lifetime(&mut c);
     let status = c
-        .args(["-Urmpinf", "--kill-child=KILL", "--", "./bin/studio-box.sh"])
+        .args(["-Urmpinf", "--kill-child=KILL", "--"])
+        .arg(if std::env::var_os("FASTAGENT_HUB_WORKER").is_some() {
+            // Hub keeps the verified executable and script outside the writable workspace.
+            std::env::current_exe()?.with_file_name("studio-box.sh")
+        } else {
+            PathBuf::from("./bin/studio-box.sh")
+        })
         .arg(root.path())
         .arg(repo)
         .arg(timeout.to_string())
@@ -544,6 +550,13 @@ pub fn worker(input: &Path) -> Result<()> {
         "--",
         field("text")?,
     ])?;
+    if let Some(limit) = v["context"].as_u64() {
+        ensure!(
+            limit >= 4096,
+            "Fast Agent requires a context of at least 4096"
+        );
+        a.context = limit.min(196608);
+    }
     a.out = Some(out.to_owned());
     a.read_only = permission == Permission::Read || live.browser_only();
     if live.browser_only() {

@@ -145,7 +145,7 @@ function changeView(fresh){
   revision='';follow=true;dismiss();closeDrawer();closeSide();hideChoices()
 }
 async function post(path,obj){
-  const r=await fetch('/api/'+path,{method:'POST',headers:{'X-Fast-Agent-UI':'1','Content-Type':'application/json'},body:JSON.stringify(obj)})
+  const r=await fetch('./api/'+path,{method:'POST',headers:{'X-Fast-Agent-UI':'1','Content-Type':'application/json'},body:JSON.stringify(obj)})
   if(!r.ok)throw new Error('连接异常，请检查本机 SSH 转发 ('+r.status+')')
   return r
 }
@@ -860,6 +860,7 @@ function archiveList(){
 function configure(){
   const cfg=s?.connection
   if(!cfg||!connected||working)return toast('请等连接就绪后再试')
+  if(cfg.managed)return toast('当前模型由 FastLLM Hub 管理，请在推理服务中切换')
   const b=modal('模型配置'),form=el('div','model-form')
   const base=el('input'),name=el('input'),key=el('input'),note=el('div','form-message')
   const modelList=el('div','model-list'),actions=el('div','form-actions')

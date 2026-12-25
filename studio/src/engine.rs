@@ -449,6 +449,7 @@ impl Engine {
         };
         let request = json!({"repo":repo.path(),"out":format!("runs/{run}"),"base":base,"permission":permission,
             "model":self.model.name,"base_url":self.model.base,"profile":self.model.profile(),
+            "context":std::env::var("FASTAGENT_HUB_CONTEXT").ok().and_then(|n| n.parse::<u64>().ok()),
             "history":history,"effort":self.chat.effort,"text":text,"id":self.chat.id,"web_search":web_search});
         let path = input.path().join("input.json");
         fs::write(&path, serde_json::to_vec(&request)?)?;
@@ -460,6 +461,9 @@ impl Engine {
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
+        if std::env::var_os("FASTAGENT_HUB_ENDPOINT").is_some() {
+            cmd.env("FASTAGENT_HUB_WORKER", "1");
+        }
         self.model.authorize(&mut cmd);
         worker::bind_lifetime(&mut cmd);
         let mut child = cmd.spawn()?;

@@ -43,7 +43,14 @@ impl Projects {
         let home = std::env::current_dir()?;
         let work = home.join("work");
         let mut roots = vec![home.join("projects"), work.clone()];
-        let extra: Vec<PathBuf> = read("settings/project-roots.json")?;
+        let extra: Vec<PathBuf> = if std::env::var_os("FASTAGENT_HUB_ENDPOINT").is_some() {
+            std::env::var_os("FASTAGENT_HUB_PROJECTS")
+                .map(PathBuf::from)
+                .into_iter()
+                .collect()
+        } else {
+            read("settings/project-roots.json")?
+        };
         for base in extra {
             ensure!(
                 base.is_absolute() && base.parent().is_some(),

@@ -41,14 +41,29 @@ fn rules(headers: &HeaderMap, expected: &str, api: bool) -> bool {
                 && (h("x-fast-agent-ui") == "1" || h("x-naive-ui") == "1")
                 && matches!(h("sec-fetch-site"), "" | "same-origin")))
 }
-async fn guard(State(host): State<String>, req: Request, next: Next) -> Response {
+async fn guard(
+    State((host, managed)): State<(String, bool)>,
+    req: Request,
+    next: Next,
+) -> Response {
     if !rules(req.headers(), &host, req.uri().path().starts_with("/api/")) {
         return StatusCode::FORBIDDEN.into_response();
     }
     let mut response = next.run(req).await;
     let h = response.headers_mut();
     h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    h.insert("content-security-policy",HeaderValue::from_static("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"));
+    let ancestors = if managed {
+        "'self' tauri://localhost http://tauri.localhost https://tauri.localhost"
+    } else {
+        "'none'"
+    };
+    let policy = format!(
+        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors {ancestors}; form-action 'none'"
+    );
+    h.insert(
+        "content-security-policy",
+        HeaderValue::from_str(&policy).unwrap(),
+    );
     h.insert("referrer-policy", HeaderValue::from_static("no-referrer"));
     h.insert(
         "x-content-type-options",
@@ -87,6 +102,11 @@ async fn watch(State(app): State<App>) -> Response {
 }
 async fn call(State(app): State<App>, Json(q): Json<Value>) -> Json<Value> {
     // Network discovery must not block token streaming or workspace requests.
+    if matches!(q["method"].as_str(), Some("models" | "configure"))
+        && std::env::var_os("FASTAGENT_HUB_ENDPOINT").is_some()
+    {
+        return Json(json!({"error":"模型由 FastLLM Hub 管理"}));
+    }
     if q["method"] == "models" {
         let result = tokio::task::spawn_blocking(move || {
             fastagent_studio::model::Model::load()?
@@ -116,6 +136,7 @@ struct Actor {
     engine: Option<Engine>,
     lease: Option<File>,
     seq: u64,
+    busy: bool,
 }
 impl Actor {
     fn dispatch(&mut self, q: &Value) -> Result<Value> {
@@ -249,6 +270,13 @@ impl Actor {
             }
             self.seq = e.seq;
             // Send bounded live updates without reloading the transcript for each fragment.
+            if std::env::var_os("FASTAGENT_HUB_ENDPOINT").is_some() {
+                let busy = e.busy();
+                if self.busy != busy {
+                    self.busy = busy;
+                    println!("fastagent busy {}", u8::from(busy));
+                }
+            }
             let mut changed = false;
             let mut progress = false;
             let mut list = false;
@@ -292,6 +320,7 @@ fn actor(rx: mpsc::Receiver<(Value, Answer)>, events: broadcast::Sender<String>)
         engine: None,
         lease: None,
         seq: 0,
+        busy: false,
     };
     loop {
         let delay = if a.lease.is_some() { 24 } else { 30000 };
@@ -317,7 +346,12 @@ fn actor(rx: mpsc::Receiver<(Value, Answer)>, events: broadcast::Sender<String>)
 pub async fn serve(port: u16) -> Result<()> {
     fs::create_dir_all("runs")?;
     // Keep existing SSH forwards working across upgrades.
-    let dir = std::path::PathBuf::from(format!("/dev/shm/naiveagent-web-{port}"));
+    let managed = port == 0;
+    let dir = if managed {
+        std::path::PathBuf::from("runs/hub")
+    } else {
+        std::path::PathBuf::from(format!("/dev/shm/naiveagent-web-{port}"))
+    };
     if let Err(err) = fs::DirBuilder::new().mode(0o700).create(&dir)
         && err.kind() != ErrorKind::AlreadyExists
     {
@@ -387,12 +421,15 @@ pub async fn serve(port: u16) -> Result<()> {
         .route("/api/call", post(call))
         .route("/api/watch", post(watch))
         .layer(DefaultBodyLimit::max(256 * 1024))
-        .layer(middleware::from_fn_with_state(host, guard))
+        .layer(middleware::from_fn_with_state((host, managed), guard))
         .with_state(app);
     eprintln!(
         "Fast Agent WebUI · private socket {} · SSH to http://127.0.0.1:{port}",
         addr.display()
     );
+    if managed {
+        println!("fastagent ready v1");
+    }
     axum::serve(listener, router).await?;
     Ok(())
 }

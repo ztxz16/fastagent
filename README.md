@@ -1,4 +1,4 @@
-# Fast Agent 0.1.0
+# Fast Agent 0.1.1
 
 Fast Agent 是一套 Rust 编码工具。Studio 提供终端、WebUI 和 JSONL 接口，共用项目、会话、模型配置和补丁审阅。批处理 CLI 支持在容器中执行任务和导出补丁。模型服务需要兼容 Anthropic Messages API。
 
@@ -17,9 +17,9 @@ Fast Agent 是一套 Rust 编码工具。Studio 提供终端、WebUI 和 JSONL �
 在 Linux 中将压缩包和配套校验文件放在同一目录，首次解压请使用新的空目录。
 
 ```bash
-sha256sum -c fastagent-0.1.0-linux-x86_64.tar.gz.sha256
-tar -xzf fastagent-0.1.0-linux-x86_64.tar.gz
-cd fastagent-0.1.0-linux-x86_64
+sha256sum -c fastagent-0.1.1-linux-x86_64.tar.gz.sha256
+tar -xzf fastagent-0.1.1-linux-x86_64.tar.gz
+cd fastagent-0.1.1-linux-x86_64
 sha256sum -c SHA256SUMS
 ./fastagent --version
 ```
@@ -32,9 +32,9 @@ sha256sum -c SHA256SUMS
 bash scripts/check.sh
 bash scripts/package.sh
 cd release-out
-sha256sum -c fastagent-0.1.0-linux-x86_64.tar.gz.sha256
-tar -xzf fastagent-0.1.0-linux-x86_64.tar.gz
-cd fastagent-0.1.0-linux-x86_64
+sha256sum -c fastagent-0.1.1-linux-x86_64.tar.gz.sha256
+tar -xzf fastagent-0.1.1-linux-x86_64.tar.gz
+cd fastagent-0.1.1-linux-x86_64
 ```
 
 ## 第一次使用
@@ -64,6 +64,10 @@ ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:18765:/dev/shm/naiveagent-web-1
 - 搜索默认按需启用。使用 `/web off` 可关闭自动联网。搜索词可能发送到第三方搜索服务，请勿包含私密内容。
 - 需要网页交互时，在运行目录执行 `bash studio/install-browser.sh` 安装 Chromium 和 Bubblewrap。安装脚本会下载并核对指定组件，已安装组件和离线安装方式见 [Studio 指南](studio/README.md)。
 - 部署方可以将 `studio/defaults.example.json` 复制为 `settings/defaults.json`，填写自己的 `base` 和 `name`，重启生效。不要在此文件中写密钥。可选的监控、实时分词及 D37 兼容设置见 [部署配置](studio/README.md#部署配置)。
+
+## FastLLM Hub
+
+在 [FastLLM Hub](https://github.com/ztxz16/fastllm-hub) 的 Agent 工作台安装并打开 FastAgent。托管入口使用原生 Studio，任务、项目和审阅记录按节点保存。当前模型和上下文由 Hub 提供，连接信息仅在进程内使用。Hub 可将支持的 Messages 请求转换到只有 Chat Completions 的引擎。终端与独立 Web 模式仍可直接使用兼容 Messages 的服务。
 
 ## 升级与数据
 
