@@ -13,8 +13,20 @@ esac
 # Only enable loopback in the private network namespace of this tool call.
 if command -v ip >/dev/null; then
     ip link set lo up
+elif command -v ifconfig >/dev/null; then
+    ifconfig lo up
 else
-    /usr/sbin/ifconfig lo up
+    # Minimal GPU images may omit both networking packages. Only bring up
+    # lo in the already isolated namespace. Ignore site and workspace modules.
+    /usr/bin/python3 -I -S - <<'PY'
+import fcntl, socket, struct
+with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+    flags = bytearray(40)
+    flags[:2] = b'lo'
+    fcntl.ioctl(s, 0x8913, flags)  # SIOCGIFFLAGS
+    struct.pack_into('H', flags, 16, struct.unpack_from('H', flags, 16)[0] | 1)
+    fcntl.ioctl(s, 0x8914, flags)  # SIOCSIFFLAGS, IFF_UP
+PY
 fi
 mount --make-rprivate /
 mount -t tmpfs -o nosuid,nodev,size=384m tmpfs "$root"
