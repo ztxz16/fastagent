@@ -1,4 +1,4 @@
-# Fast Agent 0.1.1
+# Fast Agent 0.1.2
 
 Fast Agent 是一套 Rust 编码工具。Studio 提供终端、WebUI 和 JSONL 接口，共用项目、会话、模型配置和补丁审阅。批处理 CLI 支持在容器中执行任务和导出补丁。模型服务需要兼容 Anthropic Messages API。
 
@@ -10,16 +10,16 @@ Fast Agent 是一套 Rust 编码工具。Studio 提供终端、WebUI 和 JSONL �
 
 ## 准备环境
 
-预编译包面向 Linux x86_64，发布构建使用 glibc 2.39。较旧系统请用下文的源码构建流程。运行 Studio 需要单用户环境、Bash、Git、GNU coreutils、util-linux、curl 和 iproute2 或 ifconfig。执行工作区命令依赖用户、挂载、进程和网络命名空间，以及递归只读挂载。终端重连功能另需 tmux。
+预编译包面向 Linux x86_64，发布构建使用 glibc 2.39。较旧系统请用下文的源码构建流程。运行 Studio 需要单用户环境、Bash、Git、GNU coreutils、util-linux 和 curl。沙箱优先通过 iproute2 或 ifconfig 启用隔离网络的回环接口，在没有这两种工具的精简系统上可使用已有的 `/usr/bin/python3`。执行工作区命令依赖用户、挂载、进程和网络命名空间，以及递归只读挂载。终端重连功能另需 tmux。
 
 ### 使用预编译包
 
 在 Linux 中将压缩包和配套校验文件放在同一目录，首次解压请使用新的空目录。
 
 ```bash
-sha256sum -c fastagent-0.1.1-linux-x86_64.tar.gz.sha256
-tar -xzf fastagent-0.1.1-linux-x86_64.tar.gz
-cd fastagent-0.1.1-linux-x86_64
+sha256sum -c fastagent-0.1.2-linux-x86_64.tar.gz.sha256
+tar -xzf fastagent-0.1.2-linux-x86_64.tar.gz
+cd fastagent-0.1.2-linux-x86_64
 sha256sum -c SHA256SUMS
 ./fastagent --version
 ```
@@ -32,12 +32,14 @@ sha256sum -c SHA256SUMS
 bash scripts/check.sh
 bash scripts/package.sh
 cd release-out
-sha256sum -c fastagent-0.1.1-linux-x86_64.tar.gz.sha256
-tar -xzf fastagent-0.1.1-linux-x86_64.tar.gz
-cd fastagent-0.1.1-linux-x86_64
+sha256sum -c fastagent-0.1.2-linux-x86_64.tar.gz.sha256
+tar -xzf fastagent-0.1.2-linux-x86_64.tar.gz
+cd fastagent-0.1.2-linux-x86_64
 ```
 
 ## 第一次使用
+
+从 0.1.2 起，Studio 可选接入 [FastPlugin](https://github.com/ztxz16/fastplugin)。媒体引擎、Node.js 与 FastPlugin 独立部署。由管理员指定 `FASTPLUGIN_CONFIG`、`FASTPLUGIN_CLI` 和 `FASTPLUGIN_NODE` 的绝对路径，重新启动 Studio 后在允许写入的会话中使用。使用 FastLLM Hub 时，在节点服务的环境中配置这些变量并选择 0.1.2。普通对话无需安装媒体组件。
 
 在运行目录执行 `./fastagent`，在终端中输入 `/model 模型ID 服务地址`。可改用下方 WebUI 的「模型配置」填写地址、模型 ID 和可选 API Key。地址应指向运行 Studio 的主机可访问的服务根路径，可带 `/v1`。支持手动填写模型 ID，也可用「获取模型列表」读取 `GET /v1/models`。推理使用 `POST /v1/messages`。
 

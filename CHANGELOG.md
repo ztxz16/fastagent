@@ -1,5 +1,11 @@
 # Fast Agent 更新记录
 
+## 0.1.2
+
+- Fast Agent Studio 支持通过 FastPlugin 调用已授权的图片、视频和交互世界工具，并在工作区展示校验后的 PNG 和 MP4 附件。
+- FastLLM Hub 可在启动 Studio 时传入管理员指定的 FastPlugin 配置。只读模式和独立浏览器任务不启用媒体工具。
+- 插件服务未配置或不可用时仍可使用普通对话和编码工具。
+
 ## 0.1.0
 
 首次发布，包含 Fast Agent Studio、批处理 CLI 和评测工具。Linux x86_64 运行包附带 SHA-256 校验清单。
