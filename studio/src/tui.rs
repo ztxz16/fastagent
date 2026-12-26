@@ -142,6 +142,13 @@ fn prose(out: &mut Vec<Row>, text: &str, w: usize, user: bool) {
         }
     }
 }
+fn collapsible(item: &Value) -> bool {
+    item["kind"] == "tool"
+        && item["ok"].is_boolean()
+        && item["plan"].is_null()
+        && !item["download"].is_object()
+}
+
 fn transcript(e: &Engine, w: usize, details: bool) -> Vec<Row> {
     let mut out = vec![];
     if e.chat.items.is_empty() {
@@ -166,14 +173,10 @@ fn transcript(e: &Engine, w: usize, details: bool) -> Vec<Row> {
     let mut group = 0;
     let mut failures = 0;
     for (i, v) in e.chat.items.iter().enumerate() {
-        if !details && v["kind"] == "tool" && v["ok"].is_boolean() && v["plan"].is_null() {
+        if !details && collapsible(v) {
             group += 1;
             failures += usize::from(v["ok"] == false);
-            if e.chat
-                .items
-                .get(i + 1)
-                .is_some_and(|n| n["kind"] == "tool" && n["ok"].is_boolean() && n["plan"].is_null())
-            {
+            if e.chat.items.get(i + 1).is_some_and(collapsible) {
                 continue;
             }
             let count = std::mem::take(&mut group);
@@ -210,6 +213,12 @@ fn transcript(e: &Engine, w: usize, details: bool) -> Vec<Row> {
                     "Search" => "搜索",
                     "WebSearch" => "联网搜索",
                     "Browser" => "浏览器",
+                    "image_generate" => "生成图片",
+                    "image_edit" => "编辑图片",
+                    "video_generate" => "生成视频",
+                    "video_animate" => "图生视频",
+                    "world_create" => "创建世界",
+                    "world_move" => "移动视角",
                     "Read" => "读取",
                     "UpdatePlan" => "计划",
                     n => n,
@@ -233,6 +242,13 @@ fn transcript(e: &Engine, w: usize, details: bool) -> Vec<Row> {
                         w,
                     ),
                 ));
+                if v["download"].is_object() {
+                    let file = &v["download"];
+                    let path = format!("runs/{}/{}", txt(file, "run"), txt(file, "leaf"));
+                    for part in wrap(&plain(&path), w.saturating_sub(6).max(1)) {
+                        out.push(row(BRIGHT, format!("    {part}")));
+                    }
+                }
                 if let Some(steps) = v["plan"].as_array() {
                     for step in steps {
                         let state = match txt(step, "status") {

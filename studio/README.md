@@ -1,5 +1,23 @@
 # Fast Agent Studio
 
+## FastNomas 交互世界
+
+在 FastPlugin 可信配置里加上 `{"engine":"fastnomas","endpoint":"http://127.0.0.1:8007"}`，在 allow 中启用 `world.create` 与 `world.move`。共享机器请同时配置 `tokenFile`。模型可以用文字或已有的 PNG 附件创建场景。
+
+例如“创建清晨松林里的第一人称场景，前进一步，再向右转头，发我三段视频”。每次调用返回一段 24 fps 无声 MP4。Studio 每轮启动独立 MCP 进程，当前一轮共可调用四次媒体工具。请把创建和移动写在同一条消息中。结束后保留附件并释放世界。持续漫游请打开 FastNomas 的 `/demo` 页面。
+
+## 可选图片和视频工具
+
+FastPlugin 可连接独立的 FastH3 视频服务。将 `{"engine":"fasth3","endpoint":"http://127.0.0.1:8010","tokenFile":"/absolute/path/to/video-key"}` 放入可信配置的 engines 数组，在 allow 中启用 `video.generate` 和 `video.animate`。可以只配置视频引擎。要将生成的图片转为视频，同时接入 FastH3Image 或 FastQwenImage。视频工具只接受文字和已经授权的首尾帧图片 ID。
+
+正常会话中可直接说“拍一段黄色纸船在湖面漂动的视频”，或先生成图片，下一轮要求“用上张图作首帧生成视频”。WebUI 提供进度、播放、保存和 ID 复制，终端显示 `runs/turn-*/file-video_*.mp4`。每个 MP4 上限为 32 MiB。图片和视频共享每轮四次调用上限，独立浏览器任务和只读模式均不启用媒体工具。
+
+Linux 宿主可配置 FastPlugin，通过 MCP 调用独立的图片服务。将 `FASTPLUGIN_NODE`、`FASTPLUGIN_CLI`、`FASTPLUGIN_CONFIG` 分别设为 Node 22.16+、FastPlugin 的 cli.mjs 和受信配置文件的绝对路径，再启动 Studio。没有配置时无需安装 Node 或图片引擎。路径由启动者设置，项目和模型没有修改入口。
+
+示例配置为 `{"engines":[{"engine":"fasth3image","endpoint":"http://127.0.0.1:8009","tokenFile":"/absolute/path/to/key"}],"allow":["image.generate","image.edit"]}`。改用 Qwen-Image-2.1 时将 engine 换成 `fastqwenimage`，默认端口为 8008。两者提供相同的图片工具，可在插件配置里二选一。启动引擎时用 `--api-key-file` 指向同一文件。老版 FastLLM 图片服务没有 `/v1/plugin`，不会被识别成 FastH3Image。
+
+在审阅或自动模式请求生图，后续可说“保留背景，把茶壶改成橙色”。WebUI 可预览和下载，终端用户可在运行目录 `runs/turn-*/file-image_*.png` 查找。仅为同一会话最近四张图片提供跨轮编辑授权，每轮最多四次调用。不会自动写入项目，切换会话会隔离附件。只读和独立浏览器任务不开放图片工具。
+
 Rust 终端与本机会话接口。当前版本面向单用户 Linux 开发机。默认项目为运行目录下的 work/，原有会话继续关联这个目录。
 
 ## 操作网页

@@ -237,6 +237,15 @@ h1{font-weight:600;font-size:clamp(23px,2.2vw,30px);line-height:1.45;letter-spac
 .browser-file span{overflow:hidden;text-overflow:ellipsis}
 .browser-file small{color:var(--soft);white-space:nowrap}
 .browser-file svg{color:var(--accent)}
+.image-result{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:fit-content;max-width:100%;margin:10px 0 16px;padding:6px;border:1px solid var(--line);border-radius:14px}
+.image-result button{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:9px;font-size:13px}
+.image-result button:hover{background:var(--hover)}
+.image-result button:first-child{color:var(--accent);background:var(--tint)}
+.image-dialog{width:fit-content;max-width:96vw;max-height:96dvh;border:none;padding:12px;border-radius:18px;color:var(--ink);background:var(--bg)}
+.image-dialog::backdrop{background:#121620a8}
+.image-dialog img,.image-dialog video{display:block;max-width:min(86vw,1300px);max-height:74vh;object-fit:contain;border-radius:9px}
+.image-dialog .image-result{margin:10px auto 0;border:none}
+.image-dialog small{color:var(--soft)}
 .turn{padding:0 0 15px}
 .user{display:flex;justify-content:flex-end;margin:8px 0 24px}
 .user>div{max-width:84%;padding:11px 17px;border-radius:18px;background:var(--hover);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:15px}

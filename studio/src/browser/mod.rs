@@ -470,14 +470,17 @@ fn safe_name(name: &str) -> String {
     safe
 }
 fn read_regular(p: &Path) -> Result<Vec<u8>> {
+    read_limited(p, MAX_FILE)
+}
+fn read_limited(p: &Path, limit: usize) -> Result<Vec<u8>> {
     let file = fs::OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
         .open(p)?;
     ensure!(file.metadata()?.is_file(), "不是普通文件");
     let mut bytes = vec![];
-    file.take(MAX_FILE as u64 + 1).read_to_end(&mut bytes)?;
-    ensure!(bytes.len() <= MAX_FILE, "文件超过 5 MiB 上限");
+    file.take(limit as u64 + 1).read_to_end(&mut bytes)?;
+    ensure!(bytes.len() <= limit, "文件超过 {} MiB 上限", limit >> 20);
     Ok(bytes)
 }
 pub fn file_data(meta: &Value) -> Result<Value> {
@@ -490,7 +493,14 @@ pub fn file_data(meta: &Value) -> Result<Value> {
             && !name.contains(['/', '\\']),
         "无效附件"
     );
-    let bytes = read_regular(&Path::new("runs").join(run).join(name))?;
+    let path = Path::new("runs").join(run).join(name);
+    let bytes = if meta["mime"] == "image/png" && name.starts_with("file-image_") {
+        read_limited(&path, 18 << 20)?
+    } else if meta["mime"] == "video/mp4" && name.starts_with("file-video_") {
+        read_limited(&path, 32 << 20)?
+    } else {
+        read_regular(&path)?
+    };
     ensure!(
         meta["sha256"] == fastagent::store::hash(&bytes),
         "文件已发生变化"

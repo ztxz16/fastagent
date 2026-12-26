@@ -442,6 +442,15 @@ impl Engine {
         }
         let run = id("turn");
         let history = if browser { vec![] } else { self.chat.history() };
+        let images: Vec<_> = self
+            .chat
+            .items
+            .iter()
+            .rev()
+            .filter_map(|v| v.get("download"))
+            .filter(|v| v["mime"] == "image/png")
+            .take(4)
+            .collect();
         let web_search = if target.as_ref().and_then(|u| u.host_str()) == Some("fast-agent.test") {
             crate::search::Mode::Off
         } else {
@@ -450,7 +459,7 @@ impl Engine {
         let request = json!({"repo":repo.path(),"out":format!("runs/{run}"),"base":base,"permission":permission,
             "model":self.model.name,"base_url":self.model.base,"profile":self.model.profile(),
             "context":std::env::var("FASTAGENT_HUB_CONTEXT").ok().and_then(|n| n.parse::<u64>().ok()),
-            "history":history,"effort":self.chat.effort,"text":text,"id":self.chat.id,"web_search":web_search});
+            "images":images,"history":history,"effort":self.chat.effort,"text":text,"id":self.chat.id,"web_search":web_search});
         let path = input.path().join("input.json");
         fs::write(&path, serde_json::to_vec(&request)?)?;
         let mut cmd = Command::new(std::env::current_exe()?);
@@ -463,6 +472,13 @@ impl Engine {
             .stderr(Stdio::null());
         if std::env::var_os("FASTAGENT_HUB_ENDPOINT").is_some() {
             cmd.env("FASTAGENT_HUB_WORKER", "1");
+        }
+        if !browser && permission != Permission::Read {
+            for key in ["FASTPLUGIN_CLI", "FASTPLUGIN_CONFIG", "FASTPLUGIN_NODE"] {
+                if let Some(value) = std::env::var_os(key) {
+                    cmd.env(key, value);
+                }
+            }
         }
         self.model.authorize(&mut cmd);
         worker::bind_lifetime(&mut cmd);
@@ -530,6 +546,12 @@ impl Engine {
                     Some("UpdatePlan") => "正在整理计划",
                     Some("WebSearch") => "正在联网搜索",
                     Some("Browser") => "正在操作浏览器",
+                    Some("image_generate") => "正在准备生成图片",
+                    Some("image_edit") => "正在准备编辑图片",
+                    Some("video_generate") => "正在准备生成视频",
+                    Some("video_animate") => "正在准备图生视频",
+                    Some("world_create") => "正在创建漫游场景",
+                    Some("world_move") => "正在生成下一段漫游",
                     _ => "正在准备工具",
                 }
                 .into();
@@ -567,7 +589,17 @@ impl Engine {
                     }
                 }
             }
-            "web_offline" | "browser_fallback" => self.chat.push(
+            "media_progress" => {
+                if let Some(pct) = v["progress"].as_u64() {
+                    let media = if v["video"] == true {
+                        "视频"
+                    } else {
+                        "图片"
+                    };
+                    self.activity = format!("{media}处理 · {}%", pct.min(100));
+                }
+            }
+            "web_offline" | "browser_fallback" | "plugin_offline" => self.chat.push(
                 "notice",
                 v["text"]
                     .as_str()

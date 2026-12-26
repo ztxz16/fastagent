@@ -58,7 +58,7 @@ async fn guard(
         "'none'"
     };
     let policy = format!(
-        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors {ancestors}; form-action 'none'"
+        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; media-src blob:; base-uri 'none'; frame-ancestors {ancestors}; form-action 'none'"
     );
     h.insert(
         "content-security-policy",
@@ -284,7 +284,7 @@ impl Actor {
             for v in e.events.drain(..) {
                 match v["event"].as_str().unwrap_or("") {
                     "delta" => delta.push_str(v["text"].as_str().unwrap_or("")),
-                    "tool_preview" | "speed" => progress = true,
+                    "tool_preview" | "speed" | "media_progress" => progress = true,
                     "usage" | "summary" => {}
                     "opened" | "started" | "renamed" | "workspace" | "finished" | "indexed"
                     | "configured" => {

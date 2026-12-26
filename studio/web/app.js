@@ -6,6 +6,8 @@ function el(tag,cls='',value=''){
   return n
 }
 const paths={
+  video:'M3 6h12v12H3zM15 10l6-4v12l-6-4z',
+  image:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM3 17l5-5 4 4 4-6 5 6M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
   browser:'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM2 9h20M5 6.5h.2m2.8 0h.2M12 12l6 2-2.5 1L14 18Z',
   download:'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
   globe:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM2.5 12h19M12 2.5c-5 4.8-5 14.2 0 19 5-4.8 5-14.2 0-19Z',
@@ -331,22 +333,64 @@ function browserDialog(){
   form.append(el('b','','起始网址'),address,el('b','','操作要求'),task,note,row)
   b.append(form);address.focus()
 }
-async function saveBrowserFile(meta){
+async function attachment(meta){
+  const thread=tr()?.id
   const result=await call('download',{source:meta.run,leaf:meta.leaf})
+  if(thread!==tr()?.id)throw new Error('当前会话已变化')
   const bytes=Uint8Array.from(atob(result.data),c=>c.charCodeAt(0))
   if(bytes.length!==meta.size)throw new Error('附件不完整，请重试')
+  return {bytes,name:result.name}
+}
+async function saveBrowserFile(meta){
+  const {bytes,name}=await attachment(meta)
   const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}))
-  const link=el('a');link.href=url;link.download=result.name
+  const link=el('a');link.href=url;link.download=name
   link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 function browserFile(meta){
+  if(meta.mime==='video/mp4'&&meta.video_id){
+    const card=el('div','image-result')
+    const preview=button('video',`播放视频 · ${meta.width} × ${meta.height} · ${(meta.frames/meta.fps).toFixed(1)} s`,async()=>{
+      const {bytes}=await attachment(meta)
+      const dialog=el('dialog','image-dialog'),video=el('video')
+      const url=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}))
+      video.controls=true;video.playsInline=true;video.src=url
+      const bar=el('div','image-result')
+      bar.append(el('small','',`MP4 · ${meta.fps} fps · Seed ${meta.seed}`),
+        button('download','保存',()=>saveBrowserFile(meta)),button(null,'关闭',()=>dialog.close()))
+      dialog.append(video,bar)
+      dialog.onclose=()=>{video.pause();URL.revokeObjectURL(url);dialog.remove()}
+      dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+      document.body.append(dialog);dialog.showModal()
+    })
+    card.append(preview,button('download','保存 MP4',()=>saveBrowserFile(meta)),button('copy','复制 ID',()=>copy(meta.video_id)))
+    return card
+  }
+  if(meta.mime==='image/png'&&meta.image_id){
+    const card=el('div','image-result')
+    const preview=button('image',`预览图片 · ${meta.width} × ${meta.height}`,async()=>{
+      const thread=tr()?.id
+      const result=await call('download',{source:meta.run,leaf:meta.leaf})
+      if(thread!==tr()?.id)return
+      const dialog=el('dialog','image-dialog'),img=el('img')
+      img.alt=meta.name;img.src='data:image/png;base64,'+result.data
+      const close=button(null,'关闭',()=>dialog.close())
+      const bar=el('div','image-result')
+      bar.append(el('small','',`PNG · Seed ${meta.seed}`),button('download','保存',()=>saveBrowserFile(meta)),close)
+      dialog.append(img,bar);dialog.onclose=()=>dialog.remove()
+      dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+      document.body.append(dialog);dialog.showModal()
+    })
+    card.append(preview,button('download','保存 PNG',()=>saveBrowserFile(meta)),button('copy','复制 ID',()=>copy(meta.image_id)))
+    return card
+  }
   const size=meta.size<1024?meta.size+' B':(meta.size/1024).toFixed(1)+' KB'
   const a=button('download',meta.name,()=>saveBrowserFile(meta),'browser-file')
   a.append(el('small','',size));a.title='保存到本机 · '+meta.name
   return a
 }
-const toolNames={Browser:'浏览器',Bash:'命令',Search:'搜索',WebSearch:'联网搜索',Read:'读取',Write:'新建',Edit:'编辑',UpdatePlan:'更新计划',Recall:'查看记录'}
-const toolIcons={Browser:'browser',Bash:'terminal',Search:'search',WebSearch:'globe',Read:'file',Write:'file',Edit:'compose',UpdatePlan:'queue',Recall:'undo'}
+const toolNames={world_create:'创建世界',world_move:'移动视角',video_generate:'生成视频',video_animate:'图生视频',image_generate:'生成图片',image_edit:'编辑图片',Browser:'浏览器',Bash:'命令',Search:'搜索',WebSearch:'联网搜索',Read:'读取',Write:'新建',Edit:'编辑',UpdatePlan:'更新计划',Recall:'查看记录'}
+const toolIcons={world_create:'globe',world_move:'video',video_generate:'video',video_animate:'video',image_generate:'image',image_edit:'image',Browser:'browser',Bash:'terminal',Search:'search',WebSearch:'globe',Read:'file',Write:'file',Edit:'compose',UpdatePlan:'queue',Recall:'undo'}
 const shortPath=s=>(s||'').replace(/^\/workspace\//,'')
 const traceWarning=v=>v.name==='Bash'&&v.exit===0&&/Traceback \(most recent call last\):|^Warning: (?:Python traceback|possible masked failure)/.test(v.preview||'')
 const took=ms=>ms<1000?ms+' ms':(ms/1000).toFixed(1)+' 秒'
