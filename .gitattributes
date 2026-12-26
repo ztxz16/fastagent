@@ -5,6 +5,9 @@
 /examples/httpx export-ignore
 /docs/* export-ignore
 /docs/USAGE.md -export-ignore
+.gitattributes text eol=lf
+*.md text eol=lf
+tests/fixtures/*.txt text eol=lf
 *.sh text eol=lf
 studio/agent text eol=lf
 *.rs text eol=lf
