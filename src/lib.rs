@@ -61,6 +61,17 @@ pub struct Stats {
     pub grouped_reads: u64,
     pub verification: String,
 }
+/// Shared allowlist for Studio discovery, tool dispatch and activity labels.
+pub fn media_input_field(name: &str) -> Option<&'static str> {
+    match name {
+        "image_generate" | "image_edit" | "video_generate" | "video_animate" | "world_create" => {
+            Some("prompt")
+        }
+        "world_move" => Some("action"),
+        _ => None,
+    }
+}
+
 fn ms(t: Instant) -> u64 {
     t.elapsed().as_millis() as u64
 }
@@ -329,6 +340,12 @@ impl Run<'_> {
             let web_enabled = self.agent.search_enabled();
             let tools = schema.as_array_mut().unwrap();
             let local_count = tools.len();
+            let media_tools = if a.read_only || browser_only || self.agent.search_required() {
+                &[][..]
+            } else {
+                self.agent.media_tools()
+            };
+            tools.extend_from_slice(media_tools);
             if web_enabled {
                 tools.push(json!({
                     "name":"WebSearch","description":"Find public facts and links first. Use concise public keywords only (2-180 characters). Never include private data, paths, addresses or secrets. At most three queries. Cite returned URLs.",
@@ -569,7 +586,11 @@ impl Run<'_> {
                 } else {
                     &c["input"]
                 };
-                let denied = if name == "Browser" {
+                let media_field = media_input_field(name);
+                let media_tool = media_field.is_some();
+                let denied = if media_tool {
+                    !media_tools.iter().any(|t| t["name"] == name)
+                } else if name == "Browser" {
                     browser.is_none() || self.agent.browser().is_none()
                 } else if name == "WebSearch" {
                     !web_enabled || !self.agent.search_enabled()
@@ -595,7 +616,7 @@ impl Run<'_> {
                         "Browser" => "action",
                         "Search" | "WebSearch" => "query",
                         "Recall" => "ref",
-                        _ => "file_path",
+                        _ => media_field.unwrap_or("file_path"),
                     }]
                     .as_str()
                     .unwrap_or("");
@@ -635,6 +656,21 @@ impl Run<'_> {
                         a.tool_bytes,
                         &mut st.memory,
                     )
+                } else if media_tool {
+                    match self.agent.media_call(name, input, deadline) {
+                        Ok((text, file)) => {
+                            download = Some(file);
+                            tools::ResultBlock {
+                                text,
+                                ..Default::default()
+                            }
+                        }
+                        Err(err) => tools::ResultBlock {
+                            text: err.to_string(),
+                            failed: true,
+                            ..Default::default()
+                        },
+                    }
                 } else if name == "Browser" {
                     browser_calls += 1;
                     let r = if browser_calls > 28
@@ -735,7 +771,7 @@ impl Run<'_> {
                     "Bash" => "command",
                     "Browser" => "action",
                     "Search" | "WebSearch" => "query",
-                    _ => "file_path",
+                    _ => media_field.unwrap_or("file_path"),
                 }]
                 .as_str()
                 .unwrap_or("");

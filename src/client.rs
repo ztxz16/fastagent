@@ -157,6 +157,18 @@ pub trait Browser {
     fn act(&self, input: &Value) -> Result<(String, Option<Value>)>;
 }
 pub trait Provider {
+    /// Opt-in host tools. Media bytes never enter the text model's context.
+    fn media_tools(&self) -> &[Value] {
+        &[]
+    }
+    fn media_call(
+        &self,
+        _name: &str,
+        _input: &Value,
+        _deadline: Instant,
+    ) -> Result<(String, Value)> {
+        bail!("Media tools unavailable")
+    }
     /// Dedicated browser commands must never acquire project tools, even after a failure.
     fn browser_only(&self) -> bool {
         false
