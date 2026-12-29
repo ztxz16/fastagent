@@ -224,6 +224,10 @@ fn go_test_result(o: &Observation<'_>, text: &str) -> &'static str {
 }
 
 fn outcome(o: &Observation<'_>, test: bool) -> &'static str {
+    // Successful media calls return an attachment, not a process exit code.
+    if o.executed && !o.failed && o.code.is_none() && crate::media_input_field(o.name).is_some() {
+        return "ok";
+    }
     let text = o.text.to_ascii_lowercase();
     if o.code == Some(124) || text.starts_with("timed out after") {
         return "timeout";
@@ -616,6 +620,30 @@ mod tests {
             after: Some("a".into()),
             executed: true,
         }
+    }
+    #[test]
+    fn media_outcome_uses_tool_result_without_exit_code() {
+        let mut m = Memory::default();
+        for name in [
+            "image_generate",
+            "image_edit",
+            "video_generate",
+            "video_animate",
+        ] {
+            for failed in [false, true] {
+                let (status, _) = m.observe(Observation {
+                    name,
+                    code: None,
+                    ..obs("prompt", "attachment", failed)
+                });
+                assert_eq!(status, if failed { "failed" } else { "ok" });
+            }
+        }
+        let (status, _) = m.observe(Observation {
+            code: None,
+            ..obs("command", "", false)
+        });
+        assert_eq!(status, "failed");
     }
     #[test]
     fn plan_provider_statuses_and_atomic_validation() {
