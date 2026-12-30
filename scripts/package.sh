@@ -27,7 +27,7 @@ install -m 700 "$bin/fastagent-studio" "$dir/bin/studio"
 install -m 700 studio/box.sh "$dir/bin/studio-box.sh"
 install -m 700 studio/agent "$dir/fastagent"
 install -m 700 studio/install-browser.sh "$dir/studio/"
-install -m 600 README.md CHANGELOG.md "$dir/"
+install -m 600 LICENSE README.md CHANGELOG.md "$dir/"
 install -m 600 studio/README.md studio/defaults.example.json "$dir/studio/"
 install -m 600 docs/USAGE.md "$dir/docs/"
 (
