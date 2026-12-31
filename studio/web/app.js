@@ -148,7 +148,10 @@ function changeView(fresh){
 }
 async function post(path,obj){
   const r=await fetch('./api/'+path,{method:'POST',headers:{'X-Fast-Agent-UI':'1','Content-Type':'application/json'},body:JSON.stringify(obj)})
-  if(!r.ok)throw new Error('连接异常，请检查本机 SSH 转发 ('+r.status+')')
+  if(!r.ok){
+    await r.body?.cancel().catch(()=>{})
+    throw new Error('无法访问 FastAgent 服务，请检查连接 ('+r.status+')')
+  }
   return r
 }
 async function call(method,params={},extra={}){
@@ -736,7 +739,7 @@ function settings(){
     buttons.append(n)
   }
   row.append(el('b','','外观'),buttons)
-  b.append(row,button('layers','模型配置',configure,'settings-link'),field('模型',s?.model),field('工作区',s?.workspace),field('当前会话输出',fmt(home?0:tr()?.tokens||0)+' tokens'),field('连接',connected?'SSH · 已连接':'连接中'))
+  b.append(row,button('layers','模型配置',configure,'settings-link'),field('模型',s?.model),field('工作区',s?.workspace),field('当前会话输出',fmt(home?0:tr()?.tokens||0)+' tokens'),field('连接',connected?'已连接':'连接中'))
   b.append(button('key','键盘快捷键',shortcuts))
 }
 const darkQuery=matchMedia('(prefers-color-scheme:dark)')
@@ -843,7 +846,7 @@ function projectDialog(){
     }
   }
   tabs.append(openTab,newTab)
-  path.placeholder='输入 1022 上的目录路径';path.setAttribute('aria-label','开发机文件夹路径')
+  path.placeholder='输入项目文件夹路径';path.setAttribute('aria-label','项目文件夹路径')
   name.placeholder='新文件夹名称';name.maxLength=150
   path.spellcheck=false;path.autocomplete=name.autocomplete='off'
   path.oninput=()=>{sequence++;loading=false;update()}
@@ -854,7 +857,7 @@ function projectDialog(){
   note.setAttribute('role','status')
   actions.append(button(null,'取消',dismiss),confirm)
   box.append(tabs,roots,bar,list,row,note,actions)
-  b.append(el('p','','开发机 1022 · 选择文件夹，或粘贴 Linux 路径后按 Enter。'),box)
+  b.append(el('p','','选择文件夹，或粘贴 Linux 路径后按 Enter。'),box)
   mode(false);browse('')
 }
 function createThread(project){
